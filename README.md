@@ -201,6 +201,14 @@ As the name already says this will delete all your settings and fingerprints fro
 | purple | solid | Fingerprint match found or when in enrollment mode this means pass is finished, lift your finger |
 | purple | flashing | Enrollment active (waiting for finger) |
 
+These are the default colors; the settings page sets the colors of ready, scan, match and no match.
+
+From v0.9.5 the ioBroker adapter (or any HTTP client with the admin login) can read and set them with
+`GET /api/led-config` and `GET /api/led-config?readyColor=<1..7>&readyMode=<0..3>&scanColor=<1..7>&matchColor=<1..7>&noMatchColor=<1..7>&off=<0|1>`
+(colors 1 red, 2 blue, 3 purple, 4 green, 5 yellow, 6 cyan, 7 white; modes 0 off, 1 on, 2 breathing, 3 flashing).
+Only the given fields change; they are saved and applied at once. `off=1` keeps the ring dark in the states
+ready, scan, match and no match (night mode); errors, the WiFi config mode and enrollment still show.
+
 ## What is the MQTT topic "fingerprintDoorbell/ignoreTouchRing" for and how to use it?
 If your sensor is mounted in a dry environment and cannot be hit by rain you can skip this section. Otherwise please read further. The sensor consists mainly of two parts: the black sensor surface and a metal ring divided by the led ring around the sensor surface. The sensor surface will only recognize a finger touch if the larger part of the finger was on the sensor and not only a small tip. Also only short touches are not recognizes, because no image could be captured in this short timespan. Because a visitor who just wants to ring the bell doesn't pay particular attention to putting his finger completely on the sensor, I do not only evaluate the image sensor itself, but also consider the finger detection signal (pin 5) the sensor is providing. This signal is already triggered if you slightly touch the sensor and even if you only touch the metal ring and not yet the sensor surface. 
 

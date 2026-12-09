@@ -481,21 +481,26 @@ void FingerprintManager::setLedRingWifiConfig() {
 }
 
 void FingerprintManager::setLedRingReady() {
-  if (!ignoreTouchRing)
+  if (cfgLedOff)
+    finger.LEDcontrol(FINGERPRINT_LED_OFF, 0, cfgReadyColor);
+  else if (!ignoreTouchRing)
     finger.LEDcontrol(cfgReadyMode, 250, cfgReadyColor);
   else
     finger.LEDcontrol(FINGERPRINT_LED_ON, 0, cfgReadyColor);
 }
 
 void FingerprintManager::setLedRingScan() {
+  if (cfgLedOff) return;
   finger.LEDcontrol(FINGERPRINT_LED_FLASHING, 25, cfgScanColor, 0);
 }
 
 void FingerprintManager::setLedRingMatch() {
+  if (cfgLedOff) return;
   finger.LEDcontrol(FINGERPRINT_LED_ON, 0, cfgMatchColor);
 }
 
 void FingerprintManager::setLedRingNoMatch() {
+  if (cfgLedOff) return;
   finger.LEDcontrol(FINGERPRINT_LED_FLASHING, 25, cfgNoMatchColor, 0);
 }
 
@@ -517,6 +522,15 @@ void FingerprintManager::configureLed(uint8_t readyColor, uint8_t readyMode, uin
   cfgScanColor = scanColor;
   cfgMatchColor = matchColor;
   cfgNoMatchColor = noMatchColor;
+}
+
+void FingerprintManager::setLedOff(bool off) {
+  cfgLedOff = off;
+  setLedRingReady(); // apply at once: dark, or back to the ready color
+}
+
+bool FingerprintManager::getLedOff() {
+  return cfgLedOff;
 }
 
 bool FingerprintManager::deleteAll() {

@@ -23,7 +23,7 @@
 #define MAX_CRASH_COUNT 3
 
 // ===== Global variable DEFINITIONS =====
-const char* VersionInfo = "0.9.4";
+const char* VersionInfo = "0.9.5";
 const int doorbellOutputPin = 19;
 bool safeMode = false; // true = only WiFi+WebUI, no scanning/MQTT
 unsigned long lastHeapCheck = 0;
@@ -440,6 +440,7 @@ void setup()
       settingsManager.getAppSettings().ledMatchColor,
       settingsManager.getAppSettings().ledNoMatchColor
     );
+    fingerManager.setLedOff(settingsManager.getAppSettings().ledOff);
     
     if (!checkPairingValid())
       notifyClients("Security issue! Pairing with sensor is invalid. This could potentially be an attack! If the sensor is new or has been replaced by you do a (re)pairing in settings page. MQTT messages regarding matching fingerprints will not been sent until pairing is valid again.");

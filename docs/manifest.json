@@ -1,6 +1,6 @@
 {
   "name": "FingerprintDoorbell",
-  "version": "0.9.4",
+  "version": "0.9.5",
   "home_assistant_domain": "",
   "funding_url": "",
   "builds": [

@@ -36,6 +36,7 @@ struct AppSettings {
     uint8_t ledScanColor = 1;     // red
     uint8_t ledMatchColor = 3;    // purple
     uint8_t ledNoMatchColor = 1;  // red (ring event, no match)
+    bool    ledOff = false;       // ring dark in every state (night mode); errors still show
     String adminUser = "admin";
     String adminPassword = "";  // empty = no auth (first boot)
 };

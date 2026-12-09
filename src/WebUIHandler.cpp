@@ -199,12 +199,13 @@ void startWebserver(){
         bool newTouchRingState = (touchRingSetting == "on");
         fingerManager.setIgnoreTouchRing(newTouchRingState);
         settings.ignoreTouchRing = newTouchRingState;
-        // LED settings
-        settings.ledReadyColor = request->arg("ledReadyColor").toInt();
-        settings.ledReadyMode = request->arg("ledReadyMode").toInt();
-        settings.ledScanColor = request->arg("ledScanColor").toInt();
-        settings.ledMatchColor = request->arg("ledMatchColor").toInt();
-        settings.ledNoMatchColor = request->arg("ledNoMatchColor").toInt();
+        // LED settings: only fields the page sent (a page from an older SPIFFS has none of them,
+        // and must not reset the colors to 0)
+        if (request->hasArg("ledReadyColor")) settings.ledReadyColor = request->arg("ledReadyColor").toInt();
+        if (request->hasArg("ledReadyMode")) settings.ledReadyMode = request->arg("ledReadyMode").toInt();
+        if (request->hasArg("ledScanColor")) settings.ledScanColor = request->arg("ledScanColor").toInt();
+        if (request->hasArg("ledMatchColor")) settings.ledMatchColor = request->arg("ledMatchColor").toInt();
+        if (request->hasArg("ledNoMatchColor")) settings.ledNoMatchColor = request->arg("ledNoMatchColor").toInt();
         fingerManager.configureLed(settings.ledReadyColor, settings.ledReadyMode, settings.ledScanColor, settings.ledMatchColor, settings.ledNoMatchColor);
         // Admin credentials
         String newAdminUser = request->arg("admin_user");
@@ -451,6 +452,7 @@ void startWebserver(){
       json += "\"ignoreTouchRing\":" + String(fingerManager.getIgnoreTouchRing() ? "true" : "false") + ",";
       json += "\"serverMode\":" + String(s.serverMode ? "true" : "false") + ",";
       json += "\"wifiRssi\":" + String(WiFi.RSSI()) + ",";
+      json += "\"ledOff\":" + String(fingerManager.getLedOff() ? "true" : "false") + ",";
       json += "\"enrollState\":" + String(enrollState) + ",";
       json += "\"enrollStep\":" + String(enrollStep) + ",";
       // enrollMessage may contain quotes/backslashes → escape minimally
@@ -503,6 +505,63 @@ void startWebserver(){
       uint8_t cycles = request->hasArg("cycles") ? (uint8_t)request->arg("cycles").toInt() : 0;
       fingerManager.setLedRingCustom(mode, speed, color, cycles);
       request->send(200, "application/json", "{\"ok\":true}");
+    });
+
+    // ===== LED ring configuration from the adapter (auth required, no reboot) =====
+    // GET /api/led-config                         → the current configuration as JSON
+    // GET /api/led-config?readyColor=<1..7>&readyMode=<0..3>&scanColor=<1..7>
+    //                    &matchColor=<1..7>&noMatchColor=<1..7>&off=<0|1>
+    //   Only the given fields change; they are saved (NVS) and applied at once. A value out of
+    //   range answers 400 and changes nothing. off=1 keeps the ring dark in every state (night
+    //   mode); errors and the WiFi config mode still show.
+    webServer.on("/api/led-config", HTTP_GET, [](AsyncWebServerRequest *request){
+      if (!authenticateRequest(request)) return;
+      AppSettings settings = settingsManager.getAppSettings();
+      const char* colorArgs[] = { "readyColor", "scanColor", "matchColor", "noMatchColor" };
+      uint8_t* colorFields[] = { &settings.ledReadyColor, &settings.ledScanColor, &settings.ledMatchColor, &settings.ledNoMatchColor };
+      bool changed = false;
+      for (int i = 0; i < 4; i++) {
+        if (!request->hasArg(colorArgs[i])) continue;
+        long v = request->arg(colorArgs[i]).toInt();
+        if (v < 1 || v > 7) {
+          request->send(400, "application/json", String("{\"ok\":false,\"error\":\"") + colorArgs[i] + " must be 1..7\"}");
+          return;
+        }
+        *colorFields[i] = (uint8_t)v;
+        changed = true;
+      }
+      if (request->hasArg("readyMode")) {
+        long v = request->arg("readyMode").toInt();
+        if (v < 0 || v > 3) {
+          request->send(400, "application/json", "{\"ok\":false,\"error\":\"readyMode must be 0..3\"}");
+          return;
+        }
+        settings.ledReadyMode = (uint8_t)v;
+        changed = true;
+      }
+      if (request->hasArg("off")) {
+        String v = request->arg("off");
+        if (v != "0" && v != "1") {
+          request->send(400, "application/json", "{\"ok\":false,\"error\":\"off must be 0 or 1\"}");
+          return;
+        }
+        settings.ledOff = (v == "1");
+        changed = true;
+      }
+      if (changed) {
+        settingsManager.saveAppSettings(settings);
+        fingerManager.configureLed(settings.ledReadyColor, settings.ledReadyMode, settings.ledScanColor, settings.ledMatchColor, settings.ledNoMatchColor);
+        fingerManager.setLedOff(settings.ledOff); // also shows the new ready color
+      }
+      String json = "{\"ok\":true";
+      json += ",\"readyColor\":" + String(settings.ledReadyColor);
+      json += ",\"readyMode\":" + String(settings.ledReadyMode);
+      json += ",\"scanColor\":" + String(settings.ledScanColor);
+      json += ",\"matchColor\":" + String(settings.ledMatchColor);
+      json += ",\"noMatchColor\":" + String(settings.ledNoMatchColor);
+      json += ",\"off\":" + String(settings.ledOff ? "true" : "false");
+      json += "}";
+      request->send(200, "application/json", json);
     });
 
     // ===== Toggle ignore touch ring via HTTP (auth required, no reboot) =====

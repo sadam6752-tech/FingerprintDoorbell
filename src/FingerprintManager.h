@@ -48,6 +48,7 @@ class FingerprintManager {
     uint8_t cfgScanColor = FINGERPRINT_LED_RED;
     uint8_t cfgMatchColor = FINGERPRINT_LED_PURPLE;
     uint8_t cfgNoMatchColor = FINGERPRINT_LED_RED;
+    bool cfgLedOff = false; // ring dark in every state (night mode)
     
     void updateTouchState(bool touched);
     bool isRingTouched();
@@ -83,6 +84,9 @@ class FingerprintManager {
     // color 1..7, speed 0..255, cycles 0..255)
     void setLedRingCustom(uint8_t mode, uint8_t speed, uint8_t color, uint8_t cycles);
     void configureLed(uint8_t readyColor, uint8_t readyMode, uint8_t scanColor, uint8_t matchColor, uint8_t noMatchColor);
+    // Ring dark in the states ready/scan/match/no match (errors and WiFi config still show)
+    void setLedOff(bool off);
+    bool getLedOff();
     String getPairingCode();
     bool setPairingCode(String pairingCode);
     
